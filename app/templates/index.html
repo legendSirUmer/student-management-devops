@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management System — DevOps Pipeline</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <header class="navbar">
+        <div class="container nav-inner">
+            <div class="brand">
+                <span class="brand-icon">🎓</span>
+                <div>
+                    <h1>Student Management System</h1>
+                    <p class="subtitle">Bahria University Karachi Campus — SEN-429 DevOps Pipeline</p>
+                </div>
+            </div>
+            <div class="badges">
+                <span class="badge badge-version" id="app-version-badge">{{ app_version }}</span>
+                <span class="badge badge-env">{{ app_env }}</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-grid">
+        <section class="card form-card">
+            <h2 id="form-title">Add New Student</h2>
+            <div id="alert-box" class="alert hidden" role="alert"></div>
+
+            <form id="student-form">
+                <input type="hidden" id="student-id" />
+
+                <div class="form-group">
+                    <label for="roll_number">Roll / Enrollment Number</label>
+                    <input type="text" id="roll_number" placeholder="e.g., 02-131232-045" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="e.g., Umer Hussain" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="e.g., umer@bahria.edu.pk" required />
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="department">Department</label>
+                        <select id="department" required>
+                            <option value="Software Engineering">Software Engineering</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Artificial Intelligence">Artificial Intelligence</option>
+                            <option value="Data Science">Data Science</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="semester">Semester</label>
+                        <input type="number" id="semester" min="1" max="8" value="7" required />
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Add Student</button>
+                    <button type="button" class="btn btn-secondary hidden" id="cancel-btn">Cancel Edit</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card table-card">
+            <div class="table-header">
+                <h2>Enrolled Students (<span id="student-count">{{ students|length }}</span>)</h2>
+                <button type="button" class="btn btn-outline" id="refresh-btn">Refresh List</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="students-table">
+                    <thead>
+                        <tr>
+                            <th>Roll No.</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Sem</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="students-tbody">
+                        {% for s in students %}
+                        <tr data-id="{{ s.id }}">
+                            <td><strong>{{ s.roll_number }}</strong></td>
+                            <td>{{ s.name }}</td>
+                            <td>{{ s.email }}</td>
+                            <td><span class="pill">{{ s.department }}</span></td>
+                            <td>{{ s.semester }}</td>
+                            <td class="actions-cell">
+                                <button class="btn-sm btn-edit" onclick="editStudent({{ s.id }})">Edit</button>
+                                <button class="btn-sm btn-delete" onclick="deleteStudent({{ s.id }})">Delete</button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr class="empty-row">
+                            <td colspan="6">No students enrolled yet. Add your first student on the left!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            Student Management System • Automated DevOps Workflow (Git, GitHub Actions, Docker, Terraform, Ansible)
+        </div>
+    </footer>
+
+    <script>
+        const form = document.getElementById("student-form");
+        const alertBox = document.getElementById("alert-box");
+        const formTitle = document.getElementById("form-title");
+        const submitBtn = document.getElementById("submit-btn");
+        const cancelBtn = document.getElementById("cancel-btn");
+        const studentIdInput = document.getElementById("student-id");
+        const tbody = document.getElementById("students-tbody");
+        const studentCount = document.getElementById("student-count");
+
+        let cachedStudents = [];
+
+        function showAlert(message, type = "success") {
+            alertBox.textContent = message;
+            alertBox.className = `alert alert-${type}`;
+            setTimeout(() => alertBox.classList.add("hidden"), 4500);
+        }
+
+        function resetForm() {
+            form.reset();
+            studentIdInput.value = "";
+            document.getElementById("semester").value = 7;
+            formTitle.textContent = "Add New Student";
+            submitBtn.textContent = "Add Student";
+            cancelBtn.classList.add("hidden");
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderStudents(students) {
+            cachedStudents = students;
+            studentCount.textContent = students.length;
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No students enrolled yet. Add your first student on the left!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = students.map(s => `
+                <tr data-id="${s.id}">
+                    <td><strong>${escapeHtml(s.roll_number)}</strong></td>
+                    <td>${escapeHtml(s.name)}</td>
+                    <td>${escapeHtml(s.email)}</td>
+                    <td><span class="pill">${escapeHtml(s.department)}</span></td>
+                    <td>${s.semester}</td>
+                    <td class="actions-cell">
+                        <button class="btn-sm btn-edit" onclick="editStudent(${s.id})">Edit</button>
+                        <button class="btn-sm btn-delete" onclick="deleteStudent(${s.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function loadStudents() {
+            const res = await fetch("/api/students");
+            if (res.ok) {
+                const data = await res.json();
+                renderStudents(data);
+            }
+        }
+
+        function editStudent(id) {
+            const s = cachedStudents.find(item => item.id === id);
+            if (!s) return;
+            studentIdInput.value = s.id;
+            document.getElementById("roll_number").value = s.roll_number;
+            document.getElementById("name").value = s.name;
+            document.getElementById("email").value = s.email;
+            document.getElementById("department").value = s.department;
+            document.getElementById("semester").value = s.semester;
+            formTitle.textContent = `Update Student (${s.roll_number})`;
+            submitBtn.textContent = "Save Changes";
+            cancelBtn.classList.remove("hidden");
+        }
+
+        async function deleteStudent(id) {
+            const res = await fetch(`/api/students/${id}`, { method: "DELETE" });
+            const data = await res.json();
+            if (res.ok) {
+                showAlert("Student deleted successfully.", "success");
+                if (Number(studentIdInput.value) === id) resetForm();
+                await loadStudents();
+            } else {
+                showAlert(data.error || "Failed to delete student.", "error");
+            }
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = studentIdInput.value;
+            const payload = {
+                roll_number: document.getElementById("roll_number").value.trim(),
+                name: document.getElementById("name").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                department: document.getElementById("department").value,
+                semester: Number(document.getElementById("semester").value),
+            };
+
+            const url = id ? `/api/students/${id}` : "/api/students";
+            const method = id ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert(id ? "Student updated successfully." : "Student added successfully.", "success");
+                resetForm();
+                await loadStudents();
+            } else {
+                showAlert(data.error || "Operation failed.", "error");
+            }
+        });
+
+        cancelBtn.addEventListener("click", resetForm);
+        document.getElementById("refresh-btn").addEventListener("click", loadStudents);
+
+        loadStudents();
+    </script>
+</body>
+</html>
