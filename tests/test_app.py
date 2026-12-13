@@ -149,3 +149,45 @@ def test_invalid_student_payload_rejected(client):
         json={"roll_number": "02-131232-099", "email": "x@y.com"},
     )
     assert missing_name.status_code == 400
+
+
+def test_search_students(client):
+    """Verify search query filters students by name or roll number."""
+    client.post("/api/students", json=_sample_student())
+    client.post(
+        "/api/students",
+        json=_sample_student(
+            roll_number="02-131232-010",
+            name="Bilal Ahmed",
+            email="bilal.ahmed@bahria.edu.pk",
+            department="Computer Science",
+            semester=6,
+        ),
+    )
+
+    res = client.get("/api/students?q=Bilal")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert len(data) == 1
+    assert data[0]["roll_number"] == "02-131232-010"
+
+
+def test_filter_students_by_department(client):
+    """Verify department filter returns only matching department students."""
+    client.post("/api/students", json=_sample_student(department="Software Engineering"))
+    client.post(
+        "/api/students",
+        json=_sample_student(
+            roll_number="02-131232-020",
+            name="Sara Malik",
+            email="sara.malik@bahria.edu.pk",
+            department="Data Science",
+            semester=4,
+        ),
+    )
+
+    res = client.get("/api/students?department=Data%20Science")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert len(data) == 1
+    assert data[0]["name"] == "Sara Malik"

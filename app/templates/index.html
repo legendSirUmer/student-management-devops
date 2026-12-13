@@ -73,7 +73,18 @@
         <section class="card table-card">
             <div class="table-header">
                 <h2>Enrolled Students (<span id="student-count">{{ students|length }}</span>)</h2>
-                <button type="button" class="btn btn-outline" id="refresh-btn">Refresh List</button>
+                <div class="table-controls">
+                    <input type="text" id="search-input" class="search-input" placeholder="Search name, roll no..." />
+                    <select id="filter-department" class="filter-select">
+                        <option value="">All Departments</option>
+                        <option value="Software Engineering">Software Engineering</option>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Artificial Intelligence">Artificial Intelligence</option>
+                        <option value="Data Science">Data Science</option>
+                    </select>
+                    <button type="button" class="btn btn-outline" id="refresh-btn">Refresh</button>
+                </div>
             </div>
 
             <div class="table-wrapper">
@@ -176,7 +187,13 @@
         }
 
         async function loadStudents() {
-            const res = await fetch("/api/students");
+            const q = document.getElementById("search-input").value.trim();
+            const dept = document.getElementById("filter-department").value;
+            const params = new URLSearchParams();
+            if (q) params.set("q", q);
+            if (dept) params.set("department", dept);
+            const url = params.toString() ? `/api/students?${params.toString()}` : "/api/students";
+            const res = await fetch(url);
             if (res.ok) {
                 const data = await res.json();
                 renderStudents(data);
@@ -241,6 +258,8 @@
 
         cancelBtn.addEventListener("click", resetForm);
         document.getElementById("refresh-btn").addEventListener("click", loadStudents);
+        document.getElementById("search-input").addEventListener("input", loadStudents);
+        document.getElementById("filter-department").addEventListener("change", loadStudents);
 
         loadStudents();
     </script>
