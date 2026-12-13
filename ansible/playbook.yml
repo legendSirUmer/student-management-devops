@@ -1,0 +1,55 @@
+---
+- name: Configure Student Management System Application Environment
+  hosts: app_servers
+  become: true
+
+  vars:
+    required_packages:
+      - python3
+      - python3-venv
+      - python3-pip
+      - curl
+      - git
+      - jq
+
+  tasks:
+    - name: Task 1 - Install required system dependencies
+      ansible.builtin.apt:
+        name: "{{ required_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Task 2 - Ensure application deployment and log directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ app_deploy_dir }}"
+        - "{{ app_deploy_dir }}/logs"
+
+    - name: Task 3 - Configure application environment file from template
+      ansible.builtin.template:
+        src: templates/app.env.j2
+        dest: "{{ app_deploy_dir }}/.env"
+        mode: "0644"
+
+    - name: Task 4 - Deploy Docker Compose configuration file
+      ansible.builtin.copy:
+        src: ../docker-compose.yml
+        dest: "{{ app_deploy_dir }}/docker-compose.yml"
+        mode: "0644"
+
+    - name: Task 5 - Verify environment configuration file exists
+      ansible.builtin.stat:
+        path: "{{ app_deploy_dir }}/.env"
+      register: env_file_stat
+
+    - name: Task 6 - Assert application environment is properly provisioned
+      ansible.builtin.assert:
+        that:
+          - env_file_stat.stat.exists
+          - env_file_stat.stat.size > 0
+        success_msg: "Student Management System environment is configured and verified at {{ app_deploy_dir }}."
+        fail_msg: "Environment configuration file is missing or empty."

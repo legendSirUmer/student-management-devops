@@ -1,8 +1,23 @@
 import os
+import time
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.exc import OperationalError
 
 db = SQLAlchemy()
+
+
+def _init_database_with_retry(app, retries=10, delay=1.5):
+    """Initialize database tables with retry logic for container startup ordering."""
+    with app.app_context():
+        for attempt in range(1, retries + 1):
+            try:
+                db.create_all()
+                return
+            except OperationalError:
+                if attempt == retries:
+                    raise
+                time.sleep(delay)
 
 
 def create_app(test_config=None):
@@ -26,7 +41,6 @@ def create_app(test_config=None):
     from app.routes import bp as main_bp
     app.register_blueprint(main_bp)
 
-    with app.app_context():
-        db.create_all()
+    _init_database_with_retry(app)
 
     return app

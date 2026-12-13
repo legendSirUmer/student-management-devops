@@ -65,8 +65,24 @@ def health():
 
 @bp.route("/api/students", methods=["GET"])
 def get_students():
-    """View all students."""
-    students = Student.query.order_by(Student.id.desc()).all()
+    """View all students with optional search query and department filter."""
+    query = Student.query
+    search = request.args.get("q", "").strip()
+    department = request.args.get("department", "").strip()
+
+    if search:
+        like_pattern = f"%{search}%"
+        query = query.filter(
+            db.or_(
+                Student.name.ilike(like_pattern),
+                Student.roll_number.ilike(like_pattern),
+                Student.email.ilike(like_pattern),
+            )
+        )
+    if department:
+        query = query.filter(Student.department == department)
+
+    students = query.order_by(Student.id.desc()).all()
     return jsonify([student.to_dict() for student in students]), 200
 
 
