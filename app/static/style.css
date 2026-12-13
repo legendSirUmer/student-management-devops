@@ -213,6 +213,26 @@ body {
     margin-bottom: 0;
 }
 
+.table-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-input,
+.filter-select {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    background: #ffffff;
+}
+
+.search-input {
+    width: 185px;
+}
+
 .table-wrapper {
     overflow-x: auto;
 }
