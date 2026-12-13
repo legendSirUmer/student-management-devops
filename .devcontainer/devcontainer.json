@@ -1,0 +1,10 @@
+{
+  "name": "Student Management DevOps Environment",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/terraform:1": {}
+  },
+  "forwardPorts": [5000, 5050],
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ansible && pip install -r requirements.txt -r requirements-dev.txt"
+}
