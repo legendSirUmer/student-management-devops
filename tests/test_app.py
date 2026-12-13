@@ -191,3 +191,25 @@ def test_filter_students_by_department(client):
     data = res.get_json()
     assert len(data) == 1
     assert data[0]["name"] == "Sara Malik"
+
+
+def test_stats_endpoint(client):
+    """Verify the v2.0.0 /api/stats endpoint returns accurate enrollment metrics."""
+    client.post("/api/students", json=_sample_student(semester=7))
+    client.post(
+        "/api/students",
+        json=_sample_student(
+            roll_number="02-131232-030",
+            name="Hamza Tariq",
+            email="hamza.tariq@bahria.edu.pk",
+            department="Computer Science",
+            semester=5,
+        ),
+    )
+
+    res = client.get("/api/stats")
+    assert res.status_code == 200
+    stats = res.get_json()
+    assert stats["total_students"] == 2
+    assert stats["departments_count"] == 2
+    assert stats["avg_semester"] == 6.0

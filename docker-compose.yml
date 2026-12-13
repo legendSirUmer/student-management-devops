@@ -21,14 +21,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: student-management-system:v1.0.0
+    image: student-management-system:v2.0.0
     container_name: sms-web
     restart: unless-stopped
     ports:
       - "5000:5000"
     environment:
       DATABASE_URL: postgresql://sms_user:sms_password@db:5432/student_db
-      APP_VERSION: v1.0.0
+      APP_VERSION: v2.0.0
       APP_ENVIRONMENT: docker-compose
       SECRET_KEY: sms-prod-secret-key
     depends_on:
