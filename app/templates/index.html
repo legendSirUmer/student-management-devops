@@ -23,6 +23,27 @@
         </div>
     </header>
 
+    <div class="release-banner">
+        <div class="container">
+            🚀 <strong>Release {{ app_version }} Deployed:</strong> Live Enrollment Analytics Dashboard &amp; Zero-Data-Loss Docker Compose Upgrade Active
+        </div>
+    </div>
+
+    <section class="container stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Total Enrolled Students</span>
+            <span class="stat-value" id="stat-total">{{ students|length }}</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Active Departments</span>
+            <span class="stat-value" id="stat-depts">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Average Semester</span>
+            <span class="stat-value" id="stat-avg-sem">0.0</span>
+        </div>
+    </section>
+
     <main class="container main-grid">
         <section class="card form-card">
             <h2 id="form-title">Add New Student</h2>
@@ -186,6 +207,16 @@
             `).join("");
         }
 
+        async function loadStats() {
+            const res = await fetch("/api/stats");
+            if (res.ok) {
+                const stats = await res.json();
+                document.getElementById("stat-total").textContent = stats.total_students;
+                document.getElementById("stat-depts").textContent = stats.departments_count;
+                document.getElementById("stat-avg-sem").textContent = stats.avg_semester.toFixed(1);
+            }
+        }
+
         async function loadStudents() {
             const q = document.getElementById("search-input").value.trim();
             const dept = document.getElementById("filter-department").value;
@@ -198,6 +229,7 @@
                 const data = await res.json();
                 renderStudents(data);
             }
+            await loadStats();
         }
 
         function editStudent(id) {

@@ -56,9 +56,26 @@ def health():
     return jsonify(
         {
             "status": "healthy",
-            "version": current_app.config.get("APP_VERSION", "v1.0.0"),
+            "version": current_app.config.get("APP_VERSION", "v2.0.0"),
             "environment": current_app.config.get("APP_ENVIRONMENT", "development"),
             "total_students": total,
+        }
+    ), 200
+
+
+@bp.route("/api/stats", methods=["GET"])
+def get_stats():
+    """Return summary enrollment analytics for the v2.0.0 dashboard."""
+    students = Student.query.all()
+    total = len(students)
+    departments = len({s.department for s in students})
+    avg_semester = round(sum(s.semester for s in students) / total, 1) if total else 0.0
+    return jsonify(
+        {
+            "total_students": total,
+            "departments_count": departments,
+            "avg_semester": avg_semester,
+            "version": current_app.config.get("APP_VERSION", "v2.0.0"),
         }
     ), 200
 

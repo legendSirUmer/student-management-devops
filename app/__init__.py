@@ -2,7 +2,7 @@ import os
 import time
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 db = SQLAlchemy()
 
@@ -13,6 +13,9 @@ def _init_database_with_retry(app, retries=10, delay=1.5):
         for attempt in range(1, retries + 1):
             try:
                 db.create_all()
+                return
+            except IntegrityError:
+                db.session.rollback()
                 return
             except OperationalError:
                 if attempt == retries:
@@ -29,7 +32,7 @@ def create_app(test_config=None):
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-secret-key-change-in-prod"),
         SQLALCHEMY_DATABASE_URI=default_db_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        APP_VERSION=os.environ.get("APP_VERSION", "v1.0.0"),
+        APP_VERSION=os.environ.get("APP_VERSION", "v2.0.0"),
         APP_ENVIRONMENT=os.environ.get("APP_ENVIRONMENT", "development"),
     )
 

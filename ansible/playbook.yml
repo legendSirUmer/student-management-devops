@@ -10,7 +10,7 @@
       - python3-pip
       - curl
       - git
-      - jq
+      - tree
 
   tasks:
     - name: Task 1 - Install required system dependencies
